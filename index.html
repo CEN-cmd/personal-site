@@ -430,6 +430,116 @@
         }
         .contact-link .icon { font-size: 1.25rem; }
 
+        /* ========== 联系表单 ========== */
+        .contact-form-wrap {
+            max-width: 480px;
+            margin: 40px auto 0;
+        }
+        .contact-form {
+            background: var(--warm-card);
+            border-radius: var(--radius);
+            padding: 32px;
+            box-shadow: var(--shadow-sm);
+            text-align: left;
+        }
+        .contact-form .form-title {
+            font-family: Georgia, "Noto Serif SC", serif;
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+            color: var(--text);
+            text-align: center;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+        .form-group:last-of-type { margin-bottom: 20px; }
+
+        .form-group label {
+            display: block;
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 6px;
+        }
+        .form-group label .required {
+            color: #e53e3e;
+            margin-left: 2px;
+        }
+
+        .form-input {
+            display: block;
+            width: 100%;
+            padding: 10px 14px;
+            font-size: 0.95rem;
+            font-family: inherit;
+            color: var(--text);
+            background: var(--white);
+            border: 2px solid #e2e0da;
+            border-radius: 12px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .form-input:focus {
+            border-color: var(--sky);
+            box-shadow: 0 0 0 3px rgba(74, 144, 217, 0.15);
+        }
+        .form-input.error {
+            border-color: #e53e3e;
+            box-shadow: 0 0 0 3px rgba(229, 62, 62, 0.12);
+        }
+        .form-input.error:focus {
+            border-color: #e53e3e;
+            box-shadow: 0 0 0 3px rgba(229, 62, 62, 0.2);
+        }
+
+        textarea.form-input {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .form-error {
+            display: none;
+            font-size: 0.8rem;
+            color: #e53e3e;
+            margin-top: 4px;
+        }
+        .form-error.visible { display: block; }
+
+        .form-submit {
+            width: 100%;
+        }
+
+        /* 提交中状态 */
+        .form-submit.loading {
+            pointer-events: none;
+            opacity: 0.7;
+        }
+
+        /* 成功反馈 */
+        .contact-success {
+            display: none;
+            background: var(--warm-card);
+            border-radius: var(--radius);
+            padding: 40px 32px;
+            box-shadow: var(--shadow-sm);
+            text-align: center;
+        }
+        .contact-success.visible { display: block; }
+        .contact-success .success-icon {
+            font-size: 3rem;
+            margin-bottom: 12px;
+        }
+        .contact-success h3 {
+            font-size: 1.2rem;
+            margin-bottom: 8px;
+            color: var(--text);
+        }
+        .contact-success p {
+            font-size: 0.95rem;
+            color: var(--text-light);
+        }
+
         /* ========== Footer ========== */
         .footer {
             text-align: center;
@@ -672,6 +782,49 @@
                 <span class="icon">📸</span> Instagram
             </a>
         </div>
+
+        <!-- 联系表单 -->
+        <div class="contact-form-wrap">
+            <form class="contact-form" id="contactForm" novalidate>
+                <div class="form-title">✉️ 也可以直接留言</div>
+
+                <div class="form-group">
+                    <label for="formName">姓名 <span class="required">*</span></label>
+                    <input type="text" id="formName" class="form-input" name="name"
+                           placeholder="怎么称呼你？" maxlength="30" autocomplete="name"
+                           aria-required="true" aria-invalid="false">
+                    <span class="form-error" id="formNameError" role="alert"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="formEmail">邮箱 <span class="required">*</span></label>
+                    <input type="email" id="formEmail" class="form-input" name="email"
+                           placeholder="your@email.com" autocomplete="email"
+                           aria-required="true" aria-invalid="false">
+                    <span class="form-error" id="formEmailError" role="alert"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="formMessage">留言 <span class="required">*</span></label>
+                    <textarea id="formMessage" class="form-input" name="message"
+                              placeholder="想说些什么？至少 10 个字哦～" maxlength="500"
+                              aria-required="true" aria-invalid="false"></textarea>
+                    <span class="form-error" id="formMessageError" role="alert"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary form-submit" id="formSubmit">
+                    发送消息 ✉️
+                </button>
+            </form>
+
+            <!-- 提交成功反馈 -->
+            <div class="contact-success" id="contactSuccess">
+                <div class="success-icon">☀️</div>
+                <h3>消息已送达！</h3>
+                <p>感谢你的留言，我会尽快回复～</p>
+            </div>
+        </div>
+
     </div>
 </section>
 
@@ -724,6 +877,96 @@
     document.querySelectorAll('.fade-in').forEach(function(el) {
         observer.observe(el);
     });
+
+    // ----- 联系表单校验与提交 -----
+    (function() {
+        var form = document.getElementById('contactForm');
+        var success = document.getElementById('contactSuccess');
+        if (!form) return;
+
+        // 校验规则
+        function validateField(field) {
+            var value = field.value.trim();
+            var errorEl = document.getElementById(field.id + 'Error');
+            var msg = '';
+            var inputEl = field;
+
+            if (field.name === 'name') {
+                if (!value) msg = '请输入姓名';
+                else if (value.length < 2) msg = '姓名至少 2 个字符';
+            } else if (field.name === 'email') {
+                if (!value) msg = '请输入邮箱地址';
+                else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) msg = '请输入有效的邮箱地址';
+            } else if (field.name === 'message') {
+                if (!value) msg = '请写下你想说的话';
+                else if (value.length < 10) msg = '留言至少 10 个字符，还差 ' + (10 - value.length) + ' 个';
+            }
+
+            if (msg) {
+                inputEl.classList.add('error');
+                inputEl.setAttribute('aria-invalid', 'true');
+                errorEl.textContent = msg;
+                errorEl.classList.add('visible');
+                return false;
+            } else {
+                inputEl.classList.remove('error');
+                inputEl.setAttribute('aria-invalid', 'false');
+                errorEl.textContent = '';
+                errorEl.classList.remove('visible');
+                return true;
+            }
+        }
+
+        // 失焦校验
+        form.querySelectorAll('.form-input').forEach(function(input) {
+            input.addEventListener('blur', function() {
+                if (input.value.trim()) validateField(input);
+            });
+            // 输入时清除错误
+            input.addEventListener('input', function() {
+                if (input.classList.contains('error')) {
+                    input.classList.remove('error');
+                    input.setAttribute('aria-invalid', 'false');
+                    var errEl = document.getElementById(input.id + 'Error');
+                    errEl.classList.remove('visible');
+                    errEl.textContent = '';
+                }
+            });
+        });
+
+        // 提交处理
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            var fields = form.querySelectorAll('.form-input');
+            var valid = true;
+            var firstError = null;
+
+            fields.forEach(function(f) {
+                if (!validateField(f)) {
+                    valid = false;
+                    if (!firstError) firstError = f;
+                }
+            });
+
+            if (!valid) {
+                if (firstError) firstError.focus();
+                return;
+            }
+
+            // 模拟提交
+            var btn = document.getElementById('formSubmit');
+            btn.classList.add('loading');
+            btn.textContent = '发送中...';
+
+            setTimeout(function() {
+                form.style.display = 'none';
+                success.classList.add('visible');
+                btn.classList.remove('loading');
+                btn.textContent = '发送消息 ✉️';
+            }, 1200);
+        });
+    })();
 })();
 </script>
 
